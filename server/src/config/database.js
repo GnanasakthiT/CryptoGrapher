@@ -1,0 +1,15 @@
+import mongoose from "mongoose";
+import { env } from "./env.js";
+
+/**
+ * Connects to MongoDB using Mongoose.
+ */
+export async function connectDatabase(uri = env.mongoUri) {
+  mongoose.set("strictQuery", true);
+  await mongoose.connect(uri);
+  return mongoose.connection;
+}
+
+export async function disconnectDatabase() {
+  await mongoose.disconnect();
+}

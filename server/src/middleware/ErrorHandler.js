@@ -29,7 +29,10 @@ export function errorHandler(err, _req, res, _next) {
   }
 
   if (err?.code === 11000) {
-    const duplicateField = Object.keys(err.keyPattern || {})[0] || "Tag";
+    const patternKeys = Object.keys(err.keyPattern || {});
+    const duplicateField = patternKeys.includes("Tag")
+      ? "Tag"
+      : patternKeys[0] || "Tag";
     return res.status(409).json({
       message: `${duplicateField} already exists. ${duplicateField} must be unique.`,
       details: { field: duplicateField },

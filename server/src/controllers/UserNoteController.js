@@ -6,9 +6,9 @@ export class UserNoteController {
     this.userNoteService = userNoteService;
   }
 
-  list = async (_req, res, next) => {
+  list = async (req, res, next) => {
     try {
-      const notes = await this.userNoteService.listNotes();
+      const notes = await this.userNoteService.listNotes(req.user.UserID);
       res.status(200).json({ data: notes });
     } catch (err) {
       next(err);
@@ -17,7 +17,7 @@ export class UserNoteController {
 
   create = async (req, res, next) => {
     try {
-      const created = await this.userNoteService.createNote({
+      const created = await this.userNoteService.createNote(req.user.UserID, {
         Tag: req.body.Tag,
         Notes: req.body.Notes,
       });
@@ -29,10 +29,14 @@ export class UserNoteController {
 
   update = async (req, res, next) => {
     try {
-      const updated = await this.userNoteService.updateNote(req.slNo, {
-        Tag: req.body.Tag,
-        Notes: req.body.Notes,
-      });
+      const updated = await this.userNoteService.updateNote(
+        req.user.UserID,
+        req.slNo,
+        {
+          Tag: req.body.Tag,
+          Notes: req.body.Notes,
+        }
+      );
       res.status(200).json({ data: updated });
     } catch (err) {
       next(err);
@@ -41,7 +45,10 @@ export class UserNoteController {
 
   remove = async (req, res, next) => {
     try {
-      const deleted = await this.userNoteService.deleteNote(req.slNo);
+      const deleted = await this.userNoteService.deleteNote(
+        req.user.UserID,
+        req.slNo
+      );
       res.status(200).json({ data: deleted });
     } catch (err) {
       next(err);
@@ -50,7 +57,10 @@ export class UserNoteController {
 
   decrypt = async (req, res, next) => {
     try {
-      const result = await this.userNoteService.decryptNote(req.slNo);
+      const result = await this.userNoteService.decryptNote(
+        req.user.UserID,
+        req.slNo
+      );
       res.status(200).json({ data: result });
     } catch (err) {
       next(err);

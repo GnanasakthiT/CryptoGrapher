@@ -13,21 +13,27 @@ export class UserNoteService {
   }
 
   /**
-   * Lists all notes ordered by SlNo ascending.
+   * Lists notes owned by the authenticated user ordered by SlNo ascending.
    */
-  async listNotes() {
-    return UserNoteModel.find({}, { _id: 0, SlNo: 1, Tag: 1, Notes: 1 })
+  async listNotes(userId) {
+    return UserNoteModel.find(
+      { UserID: userId },
+      { _id: 0, SlNo: 1, Tag: 1, Notes: 1 }
+    )
       .sort({ SlNo: 1 })
       .lean();
   }
 
   /**
-   * Creates a new USER_NOTES row with an auto-incremented SlNo and encrypted Notes.
+   * Creates a new USER_NOTES row owned by userId with auto-incremented SlNo and encrypted Notes.
    */
-  async createNote({ Tag, Notes }) {
+  async createNote(userId, { Tag, Notes }) {
     const normalizedTag = Tag.trim();
 
-    const duplicate = await UserNoteModel.exists({ Tag: normalizedTag });
+    const duplicate = await UserNoteModel.exists({
+      UserID: userId,
+      Tag: normalizedTag,
+    });
     if (duplicate) {
       throw new AppError(409, "Tag already exists. Tag must be unique.", {
         field: "Tag",
@@ -39,6 +45,7 @@ export class UserNoteService {
 
     const created = await UserNoteModel.create({
       SlNo: nextSlNo,
+      UserID: userId,
       Tag: normalizedTag,
       Notes: encryptedNotes,
     });
@@ -51,16 +58,17 @@ export class UserNoteService {
   }
 
   /**
-   * Updates Tag and/or Notes for an existing USER_NOTES row identified by SlNo.
+   * Updates Tag and/or Notes for a USER_NOTES row owned by userId.
    */
-  async updateNote(slNo, { Tag, Notes }) {
-    const existing = await UserNoteModel.findOne({ SlNo: slNo });
+  async updateNote(userId, slNo, { Tag, Notes }) {
+    const existing = await UserNoteModel.findOne({ SlNo: slNo, UserID: userId });
     if (!existing) {
       throw new AppError(404, `Note with SlNo ${slNo} was not found.`);
     }
 
     const normalizedTag = Tag.trim();
     const duplicate = await UserNoteModel.exists({
+      UserID: userId,
       Tag: normalizedTag,
       SlNo: { $ne: slNo },
     });
@@ -82,10 +90,13 @@ export class UserNoteService {
   }
 
   /**
-   * Deletes a USER_NOTES row by SlNo.
+   * Deletes a USER_NOTES row owned by userId.
    */
-  async deleteNote(slNo) {
-    const deleted = await UserNoteModel.findOneAndDelete({ SlNo: slNo }).lean();
+  async deleteNote(userId, slNo) {
+    const deleted = await UserNoteModel.findOneAndDelete({
+      SlNo: slNo,
+      UserID: userId,
+    }).lean();
     if (!deleted) {
       throw new AppError(404, `Note with SlNo ${slNo} was not found.`);
     }
@@ -97,11 +108,11 @@ export class UserNoteService {
   }
 
   /**
-   * Decrypts the stored Notes payload for a USER_NOTES row identified by SlNo.
+   * Decrypts the stored Notes payload for a USER_NOTES row owned by userId.
    */
-  async decryptNote(slNo) {
+  async decryptNote(userId, slNo) {
     const note = await UserNoteModel.findOne(
-      { SlNo: slNo },
+      { SlNo: slNo, UserID: userId },
       { _id: 0, SlNo: 1, Tag: 1, Notes: 1 }
     ).lean();
 

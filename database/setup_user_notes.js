@@ -11,19 +11,26 @@ const targetDb = db.getSiblingDB(DB_NAME);
 const userNotesValidator = {
   $jsonSchema: {
     bsonType: "object",
-    required: ["SlNo", "Tag"],
+    required: ["SlNo", "UserID", "Tag"],
     properties: {
       SlNo: {
         bsonType: ["int", "long"],
         minimum: 1,
         description: "Auto-incremented integer primary key (NOT NULL)"
       },
+      UserID: {
+        bsonType: "string",
+        minLength: 1,
+        maxLength: 80,
+        pattern: "\\S",
+        description: "Owner UserID referencing Credentials.UserID (NOT NULL)"
+      },
       Tag: {
         bsonType: "string",
         minLength: 1,
         maxLength: 80,
         pattern: "\\S",
-        description: "Unique non-empty tag up to 80 characters (NOT NULL)"
+        description: "Per-user unique non-empty tag up to 80 characters (NOT NULL)"
       },
       Notes: {
         bsonType: ["string", "null"],
@@ -61,14 +68,25 @@ if (!existingCollections.includes("USER_NOTES")) {
   });
 }
 
+try {
+  targetDb.USER_NOTES.dropIndex("uq_user_notes_tag");
+} catch (_err) {
+  // Ignore if legacy global Tag index does not exist
+}
+
 targetDb.USER_NOTES.createIndex(
   { SlNo: 1 },
   { name: "pk_user_notes_slno", unique: true }
 );
 
 targetDb.USER_NOTES.createIndex(
-  { Tag: 1 },
-  { name: "uq_user_notes_tag", unique: true }
+  { UserID: 1, Tag: 1 },
+  { name: "uq_user_notes_userid_tag", unique: true }
+);
+
+targetDb.USER_NOTES.createIndex(
+  { UserID: 1, SlNo: 1 },
+  { name: "idx_user_notes_userid_slno" }
 );
 
 print("Setup complete for database: " + DB_NAME);

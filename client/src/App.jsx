@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
+import { AuthCard } from "./components/AuthCard";
 import { ConfirmModal } from "./components/ConfirmModal";
 import { NoteForm } from "./components/NoteForm";
 import { NotesTable } from "./components/NotesTable";
+import { AuthApiClient, authApi } from "./services/AuthApiClient";
 import { userNoteApi } from "./services/UserNoteApiClient";
 
 export function App() {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
   const [notes, setNotes] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [busySlNo, setBusySlNo] = useState(null);
   const [formError, setFormError] = useState("");
@@ -16,6 +20,18 @@ export function App() {
   const [decryptedMap, setDecryptedMap] = useState({});
   const [revealedSet, setRevealedSet] = useState(new Set());
 
+  const handleLogout = useCallback(() => {
+    AuthApiClient.clearStoredToken();
+    setCurrentUser(null);
+    setNotes([]);
+    setEditingNote(null);
+    setPendingAction(null);
+    setDecryptedMap({});
+    setRevealedSet(new Set());
+    setFormError("");
+    setTableError("");
+  }, []);
+
   const fetchNotes = useCallback(async () => {
     setLoading(true);
     setTableError("");
@@ -23,15 +39,57 @@ export function App() {
       const data = await userNoteApi.listNotes();
       setNotes(data);
     } catch (err) {
+      if (err.status === 401) {
+        handleLogout();
+        return;
+      }
       setTableError(err.message || "Failed to load notes.");
     } finally {
       setLoading(false);
     }
+  }, [handleLogout]);
+
+  useEffect(() => {
+    let active = true;
+    const token = AuthApiClient.getStoredToken();
+    if (!token) {
+      setAuthChecking(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    authApi
+      .me(token)
+      .then((user) => {
+        if (active) {
+          setCurrentUser(user);
+        }
+      })
+      .catch(() => {
+        AuthApiClient.clearStoredToken();
+      })
+      .finally(() => {
+        if (active) {
+          setAuthChecking(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
-    fetchNotes();
-  }, [fetchNotes]);
+    if (currentUser) {
+      fetchNotes();
+    }
+  }, [currentUser, fetchNotes]);
+
+  const handleAuthenticated = ({ user, token }) => {
+    AuthApiClient.setStoredToken(token);
+    setCurrentUser(user);
+  };
 
   const executeUpdate = async (slNo, payload) => {
     setSubmitting(true);
@@ -193,73 +251,108 @@ export function App() {
   return (
     <div className="min-h-screen bg-slate-950 px-4 py-10 text-slate-100">
       <div className="mx-auto max-w-4xl space-y-6">
-        <header className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight text-white">
-            CryptoGrapher
-          </h1>
-          <p className="text-sm text-slate-400">
-            AES-256-GCM encrypted notes workspace backed by MongoDB
-          </p>
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-3xl font-bold tracking-tight text-white">
+              CryptoGrapher
+            </h1>
+            <p className="text-sm text-slate-400">
+              AES-256-GCM encrypted notes workspace backed by MongoDB
+            </p>
+          </div>
+
+          {currentUser && (
+            <div className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/80 px-3.5 py-2 text-xs">
+              <div>
+                <div className="font-semibold text-indigo-300">
+                  {currentUser.UserID}
+                </div>
+                <div className="text-slate-400">
+                  Last login:{" "}
+                  {currentUser.LastLogin
+                    ? new Date(currentUser.LastLogin).toLocaleString()
+                    : "First login"}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 font-medium text-slate-200 hover:bg-slate-700"
+              >
+                Logout
+              </button>
+            </div>
+          )}
         </header>
 
-        <NoteForm
-          existingNotes={notes}
-          editingNote={editingNote}
-          submitting={submitting}
-          serverError={formError}
-          onSubmit={handleSave}
-          onCancelEdit={() => {
-            setEditingNote(null);
-            setFormError("");
-          }}
-        />
-
-        {tableError && (
-          <div
-            role="alert"
-            className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-4 py-2.5 text-sm text-rose-200"
-          >
-            {tableError}
+        {authChecking ? (
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-8 text-center text-sm text-slate-400">
+            Checking session...
           </div>
+        ) : !currentUser ? (
+          <AuthCard onAuthenticated={handleAuthenticated} />
+        ) : (
+          <>
+            <NoteForm
+              existingNotes={notes}
+              editingNote={editingNote}
+              submitting={submitting}
+              serverError={formError}
+              onSubmit={handleSave}
+              onCancelEdit={() => {
+                setEditingNote(null);
+                setFormError("");
+              }}
+            />
+
+            {tableError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-4 py-2.5 text-sm text-rose-200"
+              >
+                {tableError}
+              </div>
+            )}
+
+            <NotesTable
+              notes={notes}
+              loading={loading}
+              decryptedMap={decryptedMap}
+              revealedSet={revealedSet}
+              busySlNo={busySlNo}
+              onToggleDecrypt={handleToggleDecrypt}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+            />
+
+            <ConfirmModal
+              open={Boolean(pendingAction)}
+              title={
+                pendingAction?.type === "delete"
+                  ? "Confirm Delete"
+                  : "Confirm Modification"
+              }
+              message={
+                pendingAction?.type === "delete"
+                  ? `Are you sure you want to delete the record for Tag "${pendingAction.tag}"? This action cannot be undone.`
+                  : `Are you sure you want to save changes to the record for Tag "${pendingAction?.tag}"${
+                      pendingAction?.nextTag &&
+                      pendingAction.nextTag !== pendingAction.tag
+                        ? ` (renaming to "${pendingAction.nextTag}")`
+                        : ""
+                    }?`
+              }
+              confirmLabel={
+                pendingAction?.type === "delete" ? "Yes, Delete" : "Yes, Update"
+              }
+              cancelLabel="Cancel"
+              variant={pendingAction?.type === "delete" ? "danger" : "primary"}
+              busy={submitting || busySlNo !== null}
+              onConfirm={handleConfirmAction}
+              onCancel={() => setPendingAction(null)}
+            />
+          </>
         )}
-
-        <NotesTable
-          notes={notes}
-          loading={loading}
-          decryptedMap={decryptedMap}
-          revealedSet={revealedSet}
-          busySlNo={busySlNo}
-          onToggleDecrypt={handleToggleDecrypt}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-        />
-
-        <ConfirmModal
-          open={Boolean(pendingAction)}
-          title={
-            pendingAction?.type === "delete"
-              ? "Confirm Delete"
-              : "Confirm Modification"
-          }
-          message={
-            pendingAction?.type === "delete"
-              ? `Are you sure you want to delete the record for Tag "${pendingAction.tag}"? This action cannot be undone.`
-              : `Are you sure you want to save changes to the record for Tag "${pendingAction?.tag}"${
-                  pendingAction?.nextTag &&
-                  pendingAction.nextTag !== pendingAction.tag
-                    ? ` (renaming to "${pendingAction.nextTag}")`
-                    : ""
-                }?`
-          }
-          confirmLabel={
-            pendingAction?.type === "delete" ? "Yes, Delete" : "Yes, Update"
-          }
-          cancelLabel="Cancel"
-          variant={pendingAction?.type === "delete" ? "danger" : "primary"}
-          busy={submitting || busySlNo !== null}
-          onConfirm={handleConfirmAction}
-          onCancel={() => setPendingAction(null)}
-        />
       </div>
     </div>
   );

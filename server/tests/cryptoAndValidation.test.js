@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { createApp } from "../src/app.js";
 import { UserNoteModel } from "../src/models/UserNoteModel.js";
+import { AuthService } from "../src/services/AuthService.js";
 import { CryptoService } from "../src/services/CryptoService.js";
 import { AppError } from "../src/utils/AppError.js";
 
@@ -140,11 +141,15 @@ describe("Express API middleware and CRUD routes", () => {
 
   let server;
   let baseUrl;
+  let authToken;
 
   before(async () => {
+    const authService = new AuthService(TEST_SECRET);
+    authToken = authService.issueToken("test-user");
     const app = createApp({
       cryptoSecret: TEST_SECRET,
       userNoteService: memoryService,
+      authService,
     });
     await new Promise((resolve) => {
       server = app.listen(0, "127.0.0.1", () => {
@@ -161,19 +166,32 @@ describe("Express API middleware and CRUD routes", () => {
     }
   });
 
+  it("rejects unauthenticated requests to /api/notes", async () => {
+    const res = await fetch(`${baseUrl}/api/notes`);
+    assert.equal(res.status, 401);
+  });
+
   it("rejects empty Tag at middleware layer", async () => {
     const res = await fetch(`${baseUrl}/api/notes`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${authToken}`,
+      },
       body: JSON.stringify({ Tag: "   ", Notes: "hello" }),
     });
     assert.equal(res.status, 400);
   });
 
   it("performs create, duplicate rejection, decrypt, update, and delete", async () => {
+    const authHeaders = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${authToken}`,
+    };
+
     const createRes = await fetch(`${baseUrl}/api/notes`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders,
       body: JSON.stringify({ Tag: "  prod-key  ", Notes: "secret-value" }),
     });
     assert.equal(createRes.status, 201);
@@ -184,13 +202,14 @@ describe("Express API middleware and CRUD routes", () => {
 
     const dupRes = await fetch(`${baseUrl}/api/notes`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders,
       body: JSON.stringify({ Tag: "prod-key", Notes: "other" }),
     });
     assert.equal(dupRes.status, 409);
 
     const decryptRes = await fetch(`${baseUrl}/api/notes/1/decrypt`, {
       method: "POST",
+      headers: { Authorization: `Bearer ${authToken}` },
     });
     assert.equal(decryptRes.status, 200);
     const decryptBody = await decryptRes.json();
@@ -198,7 +217,7 @@ describe("Express API middleware and CRUD routes", () => {
 
     const updateRes = await fetch(`${baseUrl}/api/notes/1`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders,
       body: JSON.stringify({ Tag: "prod-key-v2", Notes: "" }),
     });
     assert.equal(updateRes.status, 200);
@@ -208,6 +227,7 @@ describe("Express API middleware and CRUD routes", () => {
 
     const delRes = await fetch(`${baseUrl}/api/notes/1`, {
       method: "DELETE",
+      headers: { Authorization: `Bearer ${authToken}` },
     });
     assert.equal(delRes.status, 200);
   });

@@ -1,0 +1,44 @@
+/**
+ * Express controller handling user registration, login, and profile checks.
+ */
+export class AuthController {
+  constructor(authService) {
+    this.authService = authService;
+  }
+
+  register = async (req, res, next) => {
+    try {
+      const result = await this.authService.register({
+        UserID: req.body.UserID,
+        Password: req.body.Password,
+      });
+      res.status(201).json({ data: result });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  login = async (req, res, next) => {
+    try {
+      const result = await this.authService.login({
+        UserID: req.body.UserID,
+        Password: req.body.Password,
+      });
+      res.status(200).json({ data: result });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  me = async (req, res, next) => {
+    try {
+      const user = await this.authService.getProfile(
+        req.user.UserID,
+        req.user.LastLogin
+      );
+      res.status(200).json({ data: user });
+    } catch (err) {
+      next(err);
+    }
+  };
+}

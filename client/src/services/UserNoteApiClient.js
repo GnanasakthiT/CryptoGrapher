@@ -1,3 +1,5 @@
+import { AuthApiClient } from "./AuthApiClient";
+
 /**
  * API client class communicating with Express USER_NOTES endpoints.
  */
@@ -7,9 +9,11 @@ export class UserNoteApiClient {
   }
 
   async request(path = "", options = {}) {
+    const token = AuthApiClient.getStoredToken();
     const response = await fetch(`${this.baseUrl}${path}`, {
       headers: {
         "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(options.headers || {}),
       },
       ...options,

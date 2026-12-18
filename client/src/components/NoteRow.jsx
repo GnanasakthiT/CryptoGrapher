@@ -7,6 +7,7 @@ export function NoteRow({
   isRevealed,
   busySlNo,
   onToggleDecrypt,
+  onCopy,
   onEdit,
   onDelete,
 }) {
@@ -57,6 +58,14 @@ export function NoteRow({
               {isBusy ? "..." : isRevealed ? "Hide" : "Decrypt"}
             </button>
           )}
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => onCopy(note)}
+            className="rounded-md border border-indigo-700/60 bg-indigo-950/50 px-2.5 py-1 text-xs font-medium text-indigo-300 hover:bg-indigo-900/60 disabled:opacity-50"
+          >
+            Copy
+          </button>
           <button
             type="button"
             disabled={isBusy}

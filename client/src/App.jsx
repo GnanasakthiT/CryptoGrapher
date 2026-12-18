@@ -176,6 +176,55 @@ export function App() {
     }
   };
 
+  const handleCopy = async (note) => {
+    setTableError("");
+    if (note.Notes === null || note.Notes === "") {
+      window.alert("Empty Notes!");
+      return;
+    }
+
+    let plainText = null;
+    if (Object.prototype.hasOwnProperty.call(decryptedMap, note.SlNo)) {
+      plainText = decryptedMap[note.SlNo];
+    } else {
+      setBusySlNo(note.SlNo);
+      try {
+        const result = await userNoteApi.decryptNote(note.SlNo);
+        plainText = result.decryptedNotes ?? "";
+        setDecryptedMap((prev) => ({ ...prev, [note.SlNo]: plainText }));
+      } catch (err) {
+        setTableError(err.message || "Failed to decrypt note for copying.");
+        return;
+      } finally {
+        setBusySlNo(null);
+      }
+    }
+
+    if (!plainText) {
+      window.alert("Empty Notes!");
+      return;
+    }
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(plainText);
+      } else {
+        const helper = document.createElement("textarea");
+        helper.value = plainText;
+        helper.setAttribute("readonly", "");
+        helper.style.position = "fixed";
+        helper.style.opacity = "0";
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand("copy");
+        document.body.removeChild(helper);
+      }
+      window.alert("Notes copied to Clipboard!");
+    } catch (_err) {
+      setTableError("Unable to copy Notes to Clipboard.");
+    }
+  };
+
   const handleEdit = async (note) => {
     setFormError("");
     setTableError("");
@@ -321,6 +370,7 @@ export function App() {
               revealedSet={revealedSet}
               busySlNo={busySlNo}
               onToggleDecrypt={handleToggleDecrypt}
+              onCopy={handleCopy}
               onEdit={handleEdit}
               onDelete={handleDelete}
             />

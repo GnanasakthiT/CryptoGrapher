@@ -10,6 +10,7 @@ export function NotesTable({
   revealedSet,
   busySlNo,
   onToggleDecrypt,
+  onCopy,
   onEdit,
   onDelete,
 }) {
@@ -52,6 +53,7 @@ export function NotesTable({
                   isRevealed={revealedSet.has(note.SlNo)}
                   busySlNo={busySlNo}
                   onToggleDecrypt={onToggleDecrypt}
+                  onCopy={onCopy}
                   onEdit={onEdit}
                   onDelete={onDelete}
                 />

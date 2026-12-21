@@ -3,9 +3,12 @@ import { AuthCard } from "./components/AuthCard";
 import { ConfirmModal } from "./components/ConfirmModal";
 import { NoteForm } from "./components/NoteForm";
 import { NotesTable } from "./components/NotesTable";
+import { Pagination } from "./components/Pagination";
 import { SearchBar } from "./components/SearchBar";
 import { AuthApiClient, authApi } from "./services/AuthApiClient";
 import { userNoteApi } from "./services/UserNoteApiClient";
+
+const RECORDS_PER_PAGE = 5;
 
 export function App() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -21,6 +24,7 @@ export function App() {
   const [decryptedMap, setDecryptedMap] = useState({});
   const [revealedSet, setRevealedSet] = useState(new Set());
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const handleLogout = useCallback(() => {
     AuthApiClient.clearStoredToken();
@@ -33,6 +37,7 @@ export function App() {
     setFormError("");
     setTableError("");
     setSearchQuery("");
+    setCurrentPage(1);
   }, []);
 
   const fetchNotes = useCallback(async () => {
@@ -300,10 +305,29 @@ export function App() {
     }
   };
 
+  const handleSearch = (query) => {
+    setSearchQuery(query);
+    setCurrentPage(1);
+  };
+
   const normalizedSearch = searchQuery.toLowerCase();
   const filteredNotes = normalizedSearch
     ? notes.filter((note) => note.Tag.toLowerCase().includes(normalizedSearch))
     : notes;
+
+  const totalPages = Math.max(1, Math.ceil(filteredNotes.length / RECORDS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * RECORDS_PER_PAGE;
+  const paginatedNotes = filteredNotes.slice(
+    startIndex,
+    startIndex + RECORDS_PER_PAGE
+  );
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   return (
     <div className="min-h-screen bg-slate-950 px-4 py-10 text-slate-100">
@@ -371,10 +395,10 @@ export function App() {
               </div>
             )}
 
-            <SearchBar onSearch={setSearchQuery} />
+            <SearchBar onSearch={handleSearch} />
 
             <NotesTable
-              notes={filteredNotes}
+              notes={paginatedNotes}
               loading={loading}
               decryptedMap={decryptedMap}
               revealedSet={revealedSet}
@@ -385,6 +409,16 @@ export function App() {
               onEdit={handleEdit}
               onDelete={handleDelete}
             />
+
+            {!loading && (
+              <Pagination
+                currentPage={safePage}
+                totalPages={totalPages}
+                totalItems={filteredNotes.length}
+                pageSize={RECORDS_PER_PAGE}
+                onPageChange={setCurrentPage}
+              />
+            )}
 
             <ConfirmModal
               open={Boolean(pendingAction)}

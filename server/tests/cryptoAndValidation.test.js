@@ -29,10 +29,16 @@ describe("CryptoService", () => {
     assert.equal(cryptoService.decrypt(b), "same note");
   });
 
-  it("handles null and empty strings as null", () => {
+  it("handles null, empty, and whitespace-only strings as null", () => {
     assert.equal(cryptoService.encrypt(null), null);
     assert.equal(cryptoService.encrypt(""), null);
+    assert.equal(cryptoService.encrypt("   \t\n "), null);
     assert.equal(cryptoService.decrypt(null), null);
+  });
+
+  it("trims leading and trailing whitespace before encrypting", () => {
+    const encrypted = cryptoService.encrypt("   trimmed payload   ");
+    assert.equal(cryptoService.decrypt(encrypted), "trimmed payload");
   });
 
   it("rejects plaintext whose encrypted output exceeds 500 chars", () => {
@@ -247,7 +253,7 @@ describe("Express API middleware and CRUD routes", () => {
     const createRes = await fetch(`${baseUrl}/api/notes`, {
       method: "POST",
       headers: aliceHeaders,
-      body: JSON.stringify({ Tag: "  prod-key  ", Notes: "secret-value" }),
+      body: JSON.stringify({ Tag: "  prod-key  ", Notes: "  secret-value  " }),
     });
     assert.equal(createRes.status, 201);
     const createdBody = await createRes.json();

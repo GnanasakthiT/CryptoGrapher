@@ -55,17 +55,24 @@ export class NoteValidator {
       }
     }
 
-    if (Notes === undefined || Notes === null || Notes === "") {
+    if (Notes === undefined || Notes === null) {
       req.body.Notes = null;
     } else if (typeof Notes !== "string") {
       errors.Notes = "Notes must be a string or null.";
-    } else if (Notes.length > NOTES_MAX_LENGTH) {
-      errors.Notes = `Notes cannot exceed ${NOTES_MAX_LENGTH} characters.`;
     } else {
-      const estimatedEncryptedLen =
-        CryptoService.estimateEncryptedLength(Notes);
-      if (estimatedEncryptedLen > NOTES_MAX_LENGTH) {
-        errors.Notes = `Notes is too long once encrypted (${estimatedEncryptedLen}/${NOTES_MAX_LENGTH} chars). Please shorten the note.`;
+      const trimmedNotes = Notes.trim();
+      if (trimmedNotes.length === 0) {
+        req.body.Notes = null;
+      } else if (trimmedNotes.length > NOTES_MAX_LENGTH) {
+        errors.Notes = `Notes cannot exceed ${NOTES_MAX_LENGTH} characters.`;
+      } else {
+        const estimatedEncryptedLen =
+          CryptoService.estimateEncryptedLength(trimmedNotes);
+        if (estimatedEncryptedLen > NOTES_MAX_LENGTH) {
+          errors.Notes = `Notes is too long once encrypted (${estimatedEncryptedLen}/${NOTES_MAX_LENGTH} chars). Please shorten the note.`;
+        } else {
+          req.body.Notes = trimmedNotes;
+        }
       }
     }
 

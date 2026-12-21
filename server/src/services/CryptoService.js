@@ -24,19 +24,20 @@ export class CryptoService {
    * Estimates the resulting encrypted string length for a UTF-8 plaintext.
    */
   static estimateEncryptedLength(plainText) {
-    if (plainText === null || plainText === undefined || plainText === "") {
+    const normalized = typeof plainText === "string" ? plainText.trim() : "";
+    if (!normalized) {
       return 0;
     }
-    const byteLength = Buffer.byteLength(plainText, "utf8");
+    const byteLength = Buffer.byteLength(normalized, "utf8");
     const cipherChars = Math.ceil((byteLength * 4) / 3);
     return OVERHEAD_CHARS + cipherChars;
   }
 
   /**
-   * Encrypts a plaintext string into a compact payload bounded to 500 chars.
+   * Encrypts a trimmed plaintext string into a compact payload bounded to 500 chars.
    */
   encrypt(plainText) {
-    if (plainText === null || plainText === undefined || plainText === "") {
+    if (plainText === null || plainText === undefined) {
       return null;
     }
     if (typeof plainText !== "string") {
@@ -45,10 +46,15 @@ export class CryptoService {
       });
     }
 
+    const trimmed = plainText.trim();
+    if (trimmed === "") {
+      return null;
+    }
+
     const iv = crypto.randomBytes(IV_BYTES);
     const cipher = crypto.createCipheriv(ALGORITHM, this.key, iv);
     const encrypted = Buffer.concat([
-      cipher.update(plainText, "utf8"),
+      cipher.update(trimmed, "utf8"),
       cipher.final(),
     ]);
     const authTag = cipher.getAuthTag();

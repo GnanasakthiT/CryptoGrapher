@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 export const USER_ID_MAX_LENGTH = 80;
 export const PASSWORD_MIN_LENGTH = 6;
 export const PASSWORD_MAX_LENGTH = 128;
+export const ALLOWED_THEMES = ["light", "dark", "mixed"];
+export const DEFAULT_THEME = "light";
 
 const credentialSchema = new mongoose.Schema(
   {
@@ -31,6 +33,15 @@ const credentialSchema = new mongoose.Schema(
       type: Date,
       required: [true, "LastLogin timestamp is required."],
       default: () => new Date(),
+    },
+    Theme: {
+      type: String,
+      required: [true, "Theme is required."],
+      enum: {
+        values: ALLOWED_THEMES,
+        message: `Theme must be one of: ${ALLOWED_THEMES.join(", ")}.`,
+      },
+      default: DEFAULT_THEME,
     },
   },
   {

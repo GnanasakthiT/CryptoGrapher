@@ -11,7 +11,7 @@ const targetDb = db.getSiblingDB(DB_NAME);
 const credentialsValidator = {
   $jsonSchema: {
     bsonType: "object",
-    required: ["UserID", "Password", "LastLogin"],
+    required: ["UserID", "Password", "LastLogin", "Theme"],
     properties: {
       UserID: {
         bsonType: "string",
@@ -30,12 +30,24 @@ const credentialsValidator = {
       LastLogin: {
         bsonType: "date",
         description: "Timestamp of the user's last login"
+      },
+      Theme: {
+        bsonType: "string",
+        enum: ["light", "dark", "mixed"],
+        description: "User UI theme preference (default: light)"
       }
     }
   }
 };
 
 const existingCollections = targetDb.getCollectionNames();
+
+if (existingCollections.includes("Credentials")) {
+  targetDb.Credentials.updateMany(
+    { Theme: { $exists: false } },
+    { $set: { Theme: "light" } }
+  );
+}
 
 if (!existingCollections.includes("Credentials")) {
   targetDb.createCollection("Credentials", {

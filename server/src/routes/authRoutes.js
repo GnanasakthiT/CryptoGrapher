@@ -25,5 +25,12 @@ export function createAuthRouter(authService) {
 
   router.get("/me", requireAuth, controller.me);
 
+  router.patch(
+    "/theme",
+    requireAuth,
+    AuthValidator.validateThemePayload,
+    controller.updateTheme
+  );
+
   return router;
 }

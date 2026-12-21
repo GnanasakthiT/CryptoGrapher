@@ -1,9 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CryptoGrapher — Encrypted User Notes</title>
+    <script>
+      (function () {
+        var saved = localStorage.getItem("cg_ui_theme");
+        var valid = saved === "light" || saved === "dark" || saved === "mixed";
+        document.documentElement.setAttribute("data-theme", valid ? saved : "light");
+      })();
+    </script>
   </head>
   <body class="bg-slate-950 text-slate-100 antialiased">
     <div id="root"></div>

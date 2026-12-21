@@ -10,13 +10,14 @@ export class UserNoteApiClient {
 
   async request(path = "", options = {}) {
     const token = AuthApiClient.getStoredToken();
+    const { headers, ...restOptions } = options;
     const response = await fetch(`${this.baseUrl}${path}`, {
+      ...restOptions,
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(options.headers || {}),
+        ...(headers || {}),
       },
-      ...options,
     });
 
     const payload = await response.json().catch(() => ({}));

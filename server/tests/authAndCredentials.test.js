@@ -52,6 +52,23 @@ describe("CredentialModel schema validation (DB layer)", () => {
     const err = doc.validateSync();
     assert.equal(err, undefined);
   });
+  it("defaults Theme to light and rejects invalid Theme", () => {
+    const validDoc = new CredentialModel({
+      UserID: "alice_01",
+      Password: "scrypt$salt$hash",
+      LastLogin: new Date(),
+    });
+    assert.equal(validDoc.Theme, "light");
+    assert.equal(validDoc.validateSync(), undefined);
+
+    const invalidDoc = new CredentialModel({
+      UserID: "alice_01",
+      Password: "scrypt$salt$hash",
+      LastLogin: new Date(),
+      Theme: "neon",
+    });
+    assert.ok(invalidDoc.validateSync()?.errors?.Theme);
+  });
 });
 
 describe("Express Auth API (/api/auth)", () => {
@@ -74,10 +91,11 @@ describe("Express Auth API (/api/auth)", () => {
         UserID: normalized,
         Password: hashed,
         LastLogin: new Date(),
+        Theme: "light",
       };
       users.set(normalized, record);
       return {
-        user: { UserID: record.UserID, LastLogin: null },
+        user: { UserID: record.UserID, LastLogin: null, Theme: record.Theme },
         token: tokenService.issueToken(record.UserID, null),
       };
     },
@@ -94,7 +112,11 @@ describe("Express Auth API (/api/auth)", () => {
       const previousLogin = record.LastLogin ?? null;
       record.LastLogin = new Date();
       return {
-        user: { UserID: record.UserID, LastLogin: previousLogin },
+        user: {
+          UserID: record.UserID,
+          LastLogin: previousLogin,
+          Theme: record.Theme,
+        },
         token: tokenService.issueToken(record.UserID, previousLogin),
       };
     },
@@ -103,7 +125,19 @@ describe("Express Auth API (/api/auth)", () => {
       if (!record) {
         throw new AppError(401, "User account no longer exists.");
       }
-      return { UserID: record.UserID, LastLogin: sessionLastLogin };
+      return {
+        UserID: record.UserID,
+        LastLogin: sessionLastLogin,
+        Theme: record.Theme,
+      };
+    },
+    async updateTheme(userId, theme) {
+      const record = users.get(userId);
+      if (!record) {
+        throw new AppError(401, "User account no longer exists.");
+      }
+      record.Theme = theme;
+      return { UserID: record.UserID, Theme: record.Theme };
     },
   };
 
@@ -205,9 +239,38 @@ describe("Express Auth API (/api/auth)", () => {
     assert.equal(meRes.status, 200);
     const meBody = await meRes.json();
     assert.equal(meBody.data.UserID, "alice");
+    assert.equal(meBody.data.Theme, "light");
     assert.equal(
       new Date(meBody.data.LastLogin).toISOString(),
       new Date(secondLoginBody.data.user.LastLogin).toISOString()
     );
+
+    const invalidThemeRes = await fetch(`${baseUrl}/api/auth/theme`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${secondLoginBody.data.token}`,
+      },
+      body: JSON.stringify({ Theme: "rainbow" }),
+    });
+    assert.equal(invalidThemeRes.status, 400);
+
+    const updateThemeRes = await fetch(`${baseUrl}/api/auth/theme`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${secondLoginBody.data.token}`,
+      },
+      body: JSON.stringify({ Theme: "mixed" }),
+    });
+    assert.equal(updateThemeRes.status, 200);
+    const updateThemeBody = await updateThemeRes.json();
+    assert.equal(updateThemeBody.data.Theme, "mixed");
+
+    const meAfterTheme = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${secondLoginBody.data.token}` },
+    });
+    const meAfterThemeBody = await meAfterTheme.json();
+    assert.equal(meAfterThemeBody.data.Theme, "mixed");
   });
 });

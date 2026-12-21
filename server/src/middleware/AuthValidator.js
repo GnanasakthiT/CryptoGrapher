@@ -1,4 +1,5 @@
 import {
+  ALLOWED_THEMES,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   USER_ID_MAX_LENGTH,
@@ -19,6 +20,25 @@ export class AuthValidator {
     return AuthValidator.validatePayload(req, next, {
       enforceMinPassword: false,
     });
+  }
+
+  static validateThemePayload(req, _res, next) {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return next(new AppError(400, "Request body must be a JSON object."));
+    }
+
+    const { Theme } = req.body;
+    if (typeof Theme !== "string" || !ALLOWED_THEMES.includes(Theme)) {
+      return next(
+        new AppError(
+          400,
+          `Theme must be one of: ${ALLOWED_THEMES.join(", ")}.`,
+          { field: "Theme" }
+        )
+      );
+    }
+
+    return next();
   }
 
   static validatePayload(req, next, { enforceMinPassword }) {

@@ -41,4 +41,16 @@ export class AuthController {
       next(err);
     }
   };
+
+  updateTheme = async (req, res, next) => {
+    try {
+      const result = await this.authService.updateTheme(
+        req.user.UserID,
+        req.body.Theme
+      );
+      res.status(200).json({ data: result });
+    } catch (err) {
+      next(err);
+    }
+  };
 }

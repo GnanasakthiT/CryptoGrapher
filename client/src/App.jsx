@@ -5,6 +5,8 @@ import { NoteForm } from "./components/NoteForm";
 import { NotesTable } from "./components/NotesTable";
 import { Pagination } from "./components/Pagination";
 import { SearchBar } from "./components/SearchBar";
+import { ThemeSelector } from "./components/ThemeSelector";
+import { useTheme } from "./hooks/useTheme";
 import { AuthApiClient, authApi } from "./services/AuthApiClient";
 import { userNoteApi } from "./services/UserNoteApiClient";
 
@@ -31,6 +33,13 @@ export function App() {
   const [revealedSet, setRevealedSet] = useState(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const {
+    theme,
+    savingTheme,
+    applySavedTheme,
+    syncThemeAfterAuth,
+    selectTheme,
+  } = useTheme(currentUser, setCurrentUser, setTableError);
 
   const handleLogout = useCallback(() => {
     AuthApiClient.clearStoredToken();
@@ -78,6 +87,7 @@ export function App() {
       .then((user) => {
         if (active) {
           setCurrentUser(user);
+          applySavedTheme(user.Theme);
         }
       })
       .catch(() => {
@@ -92,7 +102,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [applySavedTheme]);
 
   useEffect(() => {
     if (currentUser) {
@@ -103,6 +113,7 @@ export function App() {
   const handleAuthenticated = ({ user, token }) => {
     AuthApiClient.setStoredToken(token);
     setCurrentUser(user);
+    syncThemeAfterAuth(user, token);
   };
 
   const executeUpdate = async (slNo, payload) => {
@@ -338,8 +349,8 @@ export function App() {
   }, [currentPage, totalPages]);
 
   return (
-    <div className="min-h-screen bg-slate-950 px-4 py-10 text-slate-100">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="app-shell flex min-h-screen flex-col bg-slate-950 px-4 py-10 text-slate-100">
+      <div className="mx-auto w-full max-w-4xl flex-1 space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-3xl font-bold tracking-tight text-white">
@@ -457,6 +468,12 @@ export function App() {
           </>
         )}
       </div>
+
+      <ThemeSelector
+        theme={theme}
+        saving={savingTheme}
+        onSelectTheme={selectTheme}
+      />
     </div>
   );
 }

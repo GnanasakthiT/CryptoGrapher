@@ -21,12 +21,13 @@ export class AuthApiClient {
   }
 
   async request(path, options = {}) {
+    const { headers, ...restOptions } = options;
     const response = await fetch(`${this.baseUrl}${path}`, {
+      ...restOptions,
       headers: {
         "Content-Type": "application/json",
-        ...(options.headers || {}),
+        ...(headers || {}),
       },
-      ...options,
     });
 
     const payload = await response.json().catch(() => ({}));
@@ -60,6 +61,16 @@ export class AuthApiClient {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+    });
+  }
+
+  updateTheme(Theme, token = AuthApiClient.getStoredToken()) {
+    return this.request("/theme", {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ Theme }),
     });
   }
 }

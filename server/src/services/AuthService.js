@@ -1,5 +1,9 @@
 import crypto from "node:crypto";
-import { CredentialModel } from "../models/CredentialModel.js";
+import {
+  ALLOWED_THEMES,
+  CredentialModel,
+  DEFAULT_THEME,
+} from "../models/CredentialModel.js";
 import { AppError } from "../utils/AppError.js";
 import { PasswordService } from "./PasswordService.js";
 
@@ -102,12 +106,14 @@ export class AuthService {
       UserID: normalizedUserId,
       Password: encryptedPassword,
       LastLogin: now,
+      Theme: DEFAULT_THEME,
     });
 
     return {
       user: {
         UserID: created.UserID,
         LastLogin: null,
+        Theme: created.Theme || DEFAULT_THEME,
       },
       token: this.issueToken(created.UserID, null),
     };
@@ -137,21 +143,54 @@ export class AuthService {
       user: {
         UserID: user.UserID,
         LastLogin: previousLogin,
+        Theme: user.Theme || DEFAULT_THEME,
       },
       token: this.issueToken(user.UserID, previousLogin),
     };
   }
 
   async getProfile(userId, sessionLastLogin = null) {
-    const exists = await CredentialModel.exists({ UserID: userId });
+    const user = await CredentialModel.findOne(
+      { UserID: userId },
+      { _id: 0, UserID: 1, Theme: 1 }
+    ).lean();
 
-    if (!exists) {
+    if (!user) {
       throw new AppError(401, "User account no longer exists.");
     }
 
     return {
-      UserID: userId,
+      UserID: user.UserID,
       LastLogin: sessionLastLogin,
+      Theme: user.Theme || DEFAULT_THEME,
+    };
+  }
+
+  /**
+   * Updates the authenticated user's UI theme preference in Credentials.
+   */
+  async updateTheme(userId, theme) {
+    if (!ALLOWED_THEMES.includes(theme)) {
+      throw new AppError(
+        400,
+        `Theme must be one of: ${ALLOWED_THEMES.join(", ")}.`,
+        { field: "Theme" }
+      );
+    }
+
+    const updated = await CredentialModel.findOneAndUpdate(
+      { UserID: userId },
+      { $set: { Theme: theme } },
+      { new: true, projection: { _id: 0, UserID: 1, Theme: 1 } }
+    ).lean();
+
+    if (!updated) {
+      throw new AppError(401, "User account no longer exists.");
+    }
+
+    return {
+      UserID: updated.UserID,
+      Theme: updated.Theme || DEFAULT_THEME,
     };
   }
 }

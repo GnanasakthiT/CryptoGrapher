@@ -10,6 +10,12 @@ import { userNoteApi } from "./services/UserNoteApiClient";
 
 const RECORDS_PER_PAGE = 5;
 
+function sortNotesByTag(list) {
+  return [...list].sort((a, b) =>
+    a.Tag.localeCompare(b.Tag, "en", { sensitivity: "accent" })
+  );
+}
+
 export function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
@@ -45,7 +51,7 @@ export function App() {
     setTableError("");
     try {
       const data = await userNoteApi.listNotes();
-      setNotes(data);
+      setNotes(sortNotesByTag(data));
     } catch (err) {
       if (err.status === 401) {
         handleLogout();
@@ -105,7 +111,9 @@ export function App() {
     try {
       const updated = await userNoteApi.updateNote(slNo, payload);
       setNotes((prev) =>
-        prev.map((item) => (item.SlNo === updated.SlNo ? updated : item))
+        sortNotesByTag(
+          prev.map((item) => (item.SlNo === updated.SlNo ? updated : item))
+        )
       );
       setDecryptedMap((prev) => {
         const copy = { ...prev };
@@ -143,7 +151,7 @@ export function App() {
     setSubmitting(true);
     try {
       const created = await userNoteApi.createNote(payload);
-      setNotes((prev) => [...prev, created]);
+      setNotes((prev) => sortNotesByTag([...prev, created]));
       return true;
     } catch (err) {
       setFormError(err.message || "Failed to save note.");

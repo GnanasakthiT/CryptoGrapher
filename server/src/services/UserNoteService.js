@@ -13,14 +13,15 @@ export class UserNoteService {
   }
 
   /**
-   * Lists notes owned by the authenticated user ordered by SlNo ascending.
+   * Lists notes owned by the authenticated user ordered lexicographically by Tag.
    */
   async listNotes(userId) {
     return UserNoteModel.find(
       { UserID: userId },
       { _id: 0, SlNo: 1, Tag: 1, Notes: 1 }
     )
-      .sort({ SlNo: 1 })
+      .collation({ locale: "en", strength: 2 })
+      .sort({ Tag: 1 })
       .lean();
   }
 

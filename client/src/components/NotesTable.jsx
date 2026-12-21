@@ -9,6 +9,7 @@ export function NotesTable({
   decryptedMap,
   revealedSet,
   busySlNo,
+  isFiltered = false,
   onToggleDecrypt,
   onCopy,
   onEdit,
@@ -41,7 +42,9 @@ export function NotesTable({
                   colSpan={3}
                   className="px-4 py-8 text-center text-sm text-slate-400"
                 >
-                  No notes saved yet. Add your first encrypted note above.
+                  {isFiltered
+                    ? "No matching records found."
+                    : "No notes saved yet. Add your first encrypted note above."}
                 </td>
               </tr>
             ) : (

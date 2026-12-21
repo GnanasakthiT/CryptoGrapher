@@ -3,6 +3,7 @@ import { AuthCard } from "./components/AuthCard";
 import { ConfirmModal } from "./components/ConfirmModal";
 import { NoteForm } from "./components/NoteForm";
 import { NotesTable } from "./components/NotesTable";
+import { SearchBar } from "./components/SearchBar";
 import { AuthApiClient, authApi } from "./services/AuthApiClient";
 import { userNoteApi } from "./services/UserNoteApiClient";
 
@@ -19,6 +20,7 @@ export function App() {
   const [pendingAction, setPendingAction] = useState(null);
   const [decryptedMap, setDecryptedMap] = useState({});
   const [revealedSet, setRevealedSet] = useState(new Set());
+  const [searchQuery, setSearchQuery] = useState("");
 
   const handleLogout = useCallback(() => {
     AuthApiClient.clearStoredToken();
@@ -30,6 +32,7 @@ export function App() {
     setRevealedSet(new Set());
     setFormError("");
     setTableError("");
+    setSearchQuery("");
   }, []);
 
   const fetchNotes = useCallback(async () => {
@@ -297,6 +300,11 @@ export function App() {
     }
   };
 
+  const normalizedSearch = searchQuery.toLowerCase();
+  const filteredNotes = normalizedSearch
+    ? notes.filter((note) => note.Tag.toLowerCase().includes(normalizedSearch))
+    : notes;
+
   return (
     <div className="min-h-screen bg-slate-950 px-4 py-10 text-slate-100">
       <div className="mx-auto max-w-4xl space-y-6">
@@ -363,12 +371,15 @@ export function App() {
               </div>
             )}
 
+            <SearchBar onSearch={setSearchQuery} />
+
             <NotesTable
-              notes={notes}
+              notes={filteredNotes}
               loading={loading}
               decryptedMap={decryptedMap}
               revealedSet={revealedSet}
               busySlNo={busySlNo}
+              isFiltered={Boolean(normalizedSearch)}
               onToggleDecrypt={handleToggleDecrypt}
               onCopy={handleCopy}
               onEdit={handleEdit}

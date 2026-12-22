@@ -53,4 +53,16 @@ export class AuthController {
       next(err);
     }
   };
+
+  extendSession = async (req, res, next) => {
+    try {
+      const result = await this.authService.extendSession(
+        req.user.UserID,
+        req.user.LastLogin
+      );
+      res.status(200).json({ data: result });
+    } catch (err) {
+      next(err);
+    }
+  };
 }

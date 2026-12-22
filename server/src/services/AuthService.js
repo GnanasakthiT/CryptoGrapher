@@ -168,6 +168,17 @@ export class AuthService {
   }
 
   /**
+   * Issues a fresh 2-minute session token preserving the previous LastLogin timestamp.
+   */
+  async extendSession(userId, sessionLastLogin = null) {
+    const user = await this.getProfile(userId, sessionLastLogin);
+    return {
+      user,
+      token: this.issueToken(user.UserID, sessionLastLogin),
+    };
+  }
+
+  /**
    * Updates the authenticated user's UI theme preference in Credentials.
    */
   async updateTheme(userId, theme) {

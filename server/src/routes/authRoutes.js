@@ -32,5 +32,7 @@ export function createAuthRouter(authService) {
     controller.updateTheme
   );
 
+  router.post("/extend", requireAuth, controller.extendSession);
+
   return router;
 }

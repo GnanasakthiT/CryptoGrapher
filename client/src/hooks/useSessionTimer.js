@@ -36,6 +36,8 @@ export function formatRemainingTime(ms) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+const SESSION_WARNING_MS = 30 * 1000;
+
 /**
  * Tracks remaining session time against expiresAt and triggers onExpire once at zero.
  */
@@ -66,9 +68,12 @@ export function useSessionTimer(expiresAt, onExpire) {
     return () => window.clearInterval(intervalId);
   }, [expiresAt, onExpire]);
 
+  const isExpiringSoon = expiresAt !== null && remainingMs <= SESSION_WARNING_MS;
+
   return {
     remainingMs,
     formattedTime: formatRemainingTime(remainingMs),
-    isExpiringSoon: expiresAt !== null && remainingMs <= 30 * 1000,
+    isExpiringSoon,
+    shouldWarn: isExpiringSoon && remainingMs > 0,
   };
 }

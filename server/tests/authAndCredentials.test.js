@@ -139,6 +139,20 @@ describe("Express Auth API (/api/auth)", () => {
       record.Theme = theme;
       return { UserID: record.UserID, Theme: record.Theme };
     },
+    async extendSession(userId, sessionLastLogin = null) {
+      const record = users.get(userId);
+      if (!record) {
+        throw new AppError(401, "User account no longer exists.");
+      }
+      return {
+        user: {
+          UserID: record.UserID,
+          LastLogin: sessionLastLogin,
+          Theme: record.Theme,
+        },
+        token: tokenService.issueToken(record.UserID, sessionLastLogin),
+      };
+    },
   };
 
   let server;
@@ -272,5 +286,24 @@ describe("Express Auth API (/api/auth)", () => {
     });
     const meAfterThemeBody = await meAfterTheme.json();
     assert.equal(meAfterThemeBody.data.Theme, "mixed");
+
+    const beforeExtendExp = tokenService.verifyToken(
+      secondLoginBody.data.token
+    ).exp;
+    await new Promise((r) => setTimeout(r, 15));
+
+    const extendRes = await fetch(`${baseUrl}/api/auth/extend`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${secondLoginBody.data.token}` },
+    });
+    assert.equal(extendRes.status, 200);
+    const extendBody = await extendRes.json();
+    assert.equal(extendBody.data.user.UserID, "alice");
+    assert.equal(
+      new Date(extendBody.data.user.LastLogin).toISOString(),
+      new Date(secondLoginBody.data.user.LastLogin).toISOString()
+    );
+    const afterExtendExp = tokenService.verifyToken(extendBody.data.token).exp;
+    assert.ok(afterExtendExp > beforeExtendExp);
   });
 });

@@ -23,6 +23,7 @@ function sortNotesByTag(list) {
 export function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [sessionExpiresAt, setSessionExpiresAt] = useState(null);
+  const [extendingSession, setExtendingSession] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -64,10 +65,24 @@ export function App() {
     window.alert("Session expired!");
   }, [handleLogout]);
 
-  const { formattedTime, isExpiringSoon } = useSessionTimer(
+  const { formattedTime, isExpiringSoon, shouldWarn } = useSessionTimer(
     currentUser ? sessionExpiresAt : null,
     handleSessionExpire
   );
+
+  const handleExtendSession = useCallback(async () => {
+    setExtendingSession(true);
+    try {
+      const { user, token } = await authApi.extendSession();
+      AuthApiClient.setStoredToken(token);
+      setCurrentUser(user);
+      setSessionExpiresAt(getTokenExpiry(token));
+    } catch {
+      handleSessionExpire();
+    } finally {
+      setExtendingSession(false);
+    }
+  }, [handleSessionExpire]);
 
   const fetchNotes = useCallback(async () => {
     setLoading(true);
@@ -453,6 +468,17 @@ export function App() {
               busy={submitting || busySlNo !== null}
               onConfirm={handleConfirmAction}
               onCancel={() => setPendingAction(null)}
+            />
+            <ConfirmModal
+              open={Boolean(currentUser) && shouldWarn}
+              title="Session Expiring Soon"
+              message={`Your session will expire in ${formattedTime}. Would you like to continue for another 2 minutes?`}
+              confirmLabel="Continue Session"
+              cancelLabel="Log Out"
+              variant="primary"
+              busy={extendingSession}
+              onConfirm={handleExtendSession}
+              onCancel={handleLogout}
             />
           </>
         )}

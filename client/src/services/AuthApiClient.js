@@ -73,6 +73,15 @@ export class AuthApiClient {
       body: JSON.stringify({ Theme }),
     });
   }
+
+  extendSession(token = AuthApiClient.getStoredToken()) {
+    return this.request("/extend", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  }
 }
 
 export const authApi = new AuthApiClient();

@@ -7,7 +7,7 @@ import {
 import { AppError } from "../utils/AppError.js";
 import { PasswordService } from "./PasswordService.js";
 
-const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+export const SESSION_DURATION_MS = 2 * 60 * 1000; // 2 minutes
 
 /**
  * Manages user registration, login verification, LastLogin updates, and session tokens.
@@ -29,7 +29,7 @@ export class AuthService {
       prevLogin: previousLastLogin
         ? new Date(previousLastLogin).toISOString()
         : null,
-      exp: Date.now() + TOKEN_TTL_MS,
+      exp: Date.now() + SESSION_DURATION_MS,
     };
     const encodedPayload = Buffer.from(JSON.stringify(payload), "utf8").toString(
       "base64url"
@@ -82,6 +82,7 @@ export class AuthService {
     return {
       UserID: payload.sub,
       LastLogin: payload.prevLogin ?? null,
+      exp: payload.exp,
     };
   }
 

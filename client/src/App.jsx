@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { AppHeader } from "./components/AppHeader";
 import { AuthCard } from "./components/AuthCard";
 import { ConfirmModal } from "./components/ConfirmModal";
 import { NoteForm } from "./components/NoteForm";
@@ -6,6 +7,7 @@ import { NotesTable } from "./components/NotesTable";
 import { Pagination } from "./components/Pagination";
 import { SearchBar } from "./components/SearchBar";
 import { ThemeSelector } from "./components/ThemeSelector";
+import { getTokenExpiry, useSessionTimer } from "./hooks/useSessionTimer";
 import { useTheme } from "./hooks/useTheme";
 import { AuthApiClient, authApi } from "./services/AuthApiClient";
 import { userNoteApi } from "./services/UserNoteApiClient";
@@ -20,6 +22,7 @@ function sortNotesByTag(list) {
 
 export function App() {
   const [currentUser, setCurrentUser] = useState(null);
+  const [sessionExpiresAt, setSessionExpiresAt] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -44,6 +47,7 @@ export function App() {
   const handleLogout = useCallback(() => {
     AuthApiClient.clearStoredToken();
     setCurrentUser(null);
+    setSessionExpiresAt(null);
     setNotes([]);
     setEditingNote(null);
     setPendingAction(null);
@@ -54,6 +58,16 @@ export function App() {
     setSearchQuery("");
     setCurrentPage(1);
   }, []);
+
+  const handleSessionExpire = useCallback(() => {
+    handleLogout();
+    window.alert("Session expired!");
+  }, [handleLogout]);
+
+  const { formattedTime, isExpiringSoon } = useSessionTimer(
+    currentUser ? sessionExpiresAt : null,
+    handleSessionExpire
+  );
 
   const fetchNotes = useCallback(async () => {
     setLoading(true);
@@ -87,6 +101,7 @@ export function App() {
       .then((user) => {
         if (active) {
           setCurrentUser(user);
+          setSessionExpiresAt(getTokenExpiry(token));
           applySavedTheme(user.Theme);
         }
       })
@@ -113,6 +128,7 @@ export function App() {
   const handleAuthenticated = ({ user, token }) => {
     AuthApiClient.setStoredToken(token);
     setCurrentUser(user);
+    setSessionExpiresAt(getTokenExpiry(token));
     syncThemeAfterAuth(user, token);
   };
 
@@ -351,39 +367,12 @@ export function App() {
   return (
     <div className="app-shell flex min-h-screen flex-col bg-slate-950 px-4 py-10 text-slate-100">
       <div className="mx-auto w-full max-w-4xl flex-1 space-y-6">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-bold tracking-tight text-white">
-              CryptoGrapher
-            </h1>
-            <p className="text-sm text-slate-400">
-              AES-256-GCM encrypted notes workspace backed by MongoDB
-            </p>
-          </div>
-
-          {currentUser && (
-            <div className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/80 px-3.5 py-2 text-xs">
-              <div>
-                <div className="font-semibold text-indigo-300">
-                  {currentUser.UserID}
-                </div>
-                <div className="text-slate-400">
-                  Last login:{" "}
-                  {currentUser.LastLogin
-                    ? new Date(currentUser.LastLogin).toLocaleString()
-                    : "First login"}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 font-medium text-slate-200 hover:bg-slate-700"
-              >
-                Logout
-              </button>
-            </div>
-          )}
-        </header>
+        <AppHeader
+          currentUser={currentUser}
+          formattedTime={formattedTime}
+          isExpiringSoon={isExpiringSoon}
+          onLogout={handleLogout}
+        />
 
         {authChecking ? (
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-8 text-center text-sm text-slate-400">

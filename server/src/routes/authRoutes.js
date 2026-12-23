@@ -34,5 +34,11 @@ export function createAuthRouter(authService) {
 
   router.post("/extend", requireAuth, controller.extendSession);
 
+  router.post(
+    "/reset-password",
+    AuthValidator.validateResetPasswordPayload,
+    controller.resetPassword
+  );
+
   return router;
 }

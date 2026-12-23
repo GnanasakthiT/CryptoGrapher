@@ -153,6 +153,19 @@ describe("Express Auth API (/api/auth)", () => {
         token: tokenService.issueToken(record.UserID, sessionLastLogin),
       };
     },
+    async resetPassword({ UserID, OldPassword, NewPassword }) {
+      const normalized = UserID.trim();
+      const record = users.get(normalized);
+      if (!record) {
+        throw new AppError(401, "Invalid UserID or Old Password.");
+      }
+      const ok = await PasswordService.verify(OldPassword, record.Password);
+      if (!ok) {
+        throw new AppError(401, "Invalid UserID or Old Password.");
+      }
+      record.Password = await PasswordService.hash(NewPassword);
+      return { UserID: record.UserID };
+    },
   };
 
   let server;
@@ -305,5 +318,52 @@ describe("Express Auth API (/api/auth)", () => {
     );
     const afterExtendExp = tokenService.verifyToken(extendBody.data.token).exp;
     assert.ok(afterExtendExp > beforeExtendExp);
+
+    const badResetRes = await fetch(`${baseUrl}/api/auth/reset-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        UserID: "alice",
+        OldPassword: "wrongPassword",
+        NewPassword: "newPassword123",
+      }),
+    });
+    assert.equal(badResetRes.status, 401);
+
+    const sameResetRes = await fetch(`${baseUrl}/api/auth/reset-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        UserID: "alice",
+        OldPassword: "password123",
+        NewPassword: "password123",
+      }),
+    });
+    assert.equal(sameResetRes.status, 400);
+
+    const goodResetRes = await fetch(`${baseUrl}/api/auth/reset-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        UserID: "alice",
+        OldPassword: "password123",
+        NewPassword: "newPassword123",
+      }),
+    });
+    assert.equal(goodResetRes.status, 200);
+
+    const oldPwLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ UserID: "alice", Password: "password123" }),
+    });
+    assert.equal(oldPwLoginRes.status, 401);
+
+    const newPwLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ UserID: "alice", Password: "newPassword123" }),
+    });
+    assert.equal(newPwLoginRes.status, 200);
   });
 });

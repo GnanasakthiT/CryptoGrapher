@@ -65,4 +65,20 @@ export class AuthController {
       next(err);
     }
   };
+
+  resetPassword = async (req, res, next) => {
+    try {
+      const result = await this.authService.resetPassword({
+        UserID: req.body.UserID,
+        OldPassword: req.body.OldPassword,
+        NewPassword: req.body.NewPassword,
+      });
+      res.status(200).json({
+        data: result,
+        message: "Password updated successfully.",
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
 }

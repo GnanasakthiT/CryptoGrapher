@@ -42,11 +42,10 @@ export function Pagination({
               type="button"
               aria-current={page === currentPage ? "page" : undefined}
               onClick={() => onPageChange(page)}
-              className={`min-w-[2rem] rounded-md border px-2 py-1 font-medium transition ${
-                page === currentPage
-                  ? "border-indigo-500 bg-indigo-600 text-white"
-                  : "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
-              }`}
+              className={`min-w-[2rem] rounded-md border px-2 py-1 font-medium transition ${page === currentPage
+                ? "border-indigo-500 bg-indigo-600 text-white"
+                : "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
+                }`}
             >
               {page}
             </button>

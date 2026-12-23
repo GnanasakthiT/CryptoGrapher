@@ -82,6 +82,13 @@ export class AuthApiClient {
       },
     });
   }
+
+  resetPassword({ UserID, OldPassword, NewPassword }) {
+    return this.request("/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ UserID, OldPassword, NewPassword }),
+    });
+  }
 }
 
 export const authApi = new AuthApiClient();

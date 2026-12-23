@@ -205,4 +205,28 @@ export class AuthService {
       Theme: updated.Theme || DEFAULT_THEME,
     };
   }
+
+  /**
+   * Verifies UserID and OldPassword, then replaces Password with a hashed NewPassword.
+   */
+  async resetPassword({ UserID, OldPassword, NewPassword }) {
+    const normalizedUserId = UserID.trim();
+    const user = await CredentialModel.findOne({ UserID: normalizedUserId });
+
+    if (!user) {
+      throw new AppError(401, "Invalid UserID or Old Password.");
+    }
+
+    const isMatch = await PasswordService.verify(OldPassword, user.Password);
+    if (!isMatch) {
+      throw new AppError(401, "Invalid UserID or Old Password.");
+    }
+
+    user.Password = await PasswordService.hash(NewPassword);
+    await user.save();
+
+    return {
+      UserID: user.UserID,
+    };
+  }
 }

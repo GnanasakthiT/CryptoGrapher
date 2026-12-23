@@ -5,12 +5,14 @@ import {
   USER_ID_MAX_LENGTH,
   validateAuthForm,
 } from "../validators/authFormValidator";
+import { ResetPasswordCard } from "./ResetPasswordCard";
 
 /**
- * Authentication card supporting New User registration and Existing User verification.
+ * Authentication card supporting New User registration, Sign In, and Password Reset.
  */
 export function AuthCard({ onAuthenticated }) {
   const [isNewUser, setIsNewUser] = useState(false);
+  const [isResetMode, setIsResetMode] = useState(false);
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -68,6 +70,25 @@ export function AuthCard({ onAuthenticated }) {
       setSubmitting(false);
     }
   };
+
+  if (isResetMode) {
+    return (
+      <ResetPasswordCard
+        initialUserId={userId}
+        onBackToSignIn={(updatedUserId) => {
+          setIsResetMode(false);
+          setIsNewUser(false);
+          if (updatedUserId) {
+            setUserId(updatedUserId);
+          }
+          setPassword("");
+          setServerError("");
+          setFieldErrors({});
+          setTouched({});
+        }}
+      />
+    );
+  }
 
   return (
     <div className="mx-auto mt-10 w-full max-w-md rounded-xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl">
@@ -236,6 +257,23 @@ export function AuthCard({ onAuthenticated }) {
             ? "Create Account & Sign In"
             : "Verify & Sign In"}
         </button>
+
+        {!isNewUser && (
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setIsResetMode(true);
+                setServerError("");
+                setFieldErrors({});
+                setTouched({});
+              }}
+              className="text-xs font-medium text-indigo-400 hover:text-indigo-300 hover:underline"
+            >
+              Reset password?
+            </button>
+          </div>
+        )}
       </form>
     </div>
   );

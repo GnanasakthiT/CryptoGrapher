@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { AiAssistantView } from "./components/AiAssistantView";
 import { AppHeader } from "./components/AppHeader";
 import { AuthCard } from "./components/AuthCard";
 import { ConfirmModal } from "./components/ConfirmModal";
@@ -37,6 +38,7 @@ export function App() {
   const [revealedSet, setRevealedSet] = useState(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [viewMode, setViewMode] = useState("notes");
   const {
     theme,
     savingTheme,
@@ -58,6 +60,7 @@ export function App() {
     setTableError("");
     setSearchQuery("");
     setCurrentPage(1);
+    setViewMode("notes");
   }, []);
 
   const handleSessionExpire = useCallback(() => {
@@ -384,8 +387,12 @@ export function App() {
       <div className="mx-auto w-full max-w-4xl flex-1 space-y-6">
         <AppHeader
           currentUser={currentUser}
+          viewMode={viewMode}
           formattedTime={formattedTime}
           isExpiringSoon={isExpiringSoon}
+          onToggleAiMode={() =>
+            setViewMode((prev) => (prev === "ai" ? "notes" : "ai"))
+          }
           onLogout={handleLogout}
         />
 
@@ -397,51 +404,59 @@ export function App() {
           <AuthCard onAuthenticated={handleAuthenticated} />
         ) : (
           <>
-            <NoteForm
-              existingNotes={notes}
-              editingNote={editingNote}
-              submitting={submitting}
-              serverError={formError}
-              onSubmit={handleSave}
-              onCancelEdit={() => {
-                setEditingNote(null);
-                setFormError("");
-              }}
-            />
-
-            {tableError && (
-              <div
-                role="alert"
-                className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-4 py-2.5 text-sm text-rose-200"
-              >
-                {tableError}
-              </div>
-            )}
-
-            <SearchBar onSearch={handleSearch} />
-
-            <NotesTable
-              notes={paginatedNotes}
-              loading={loading}
-              decryptedMap={decryptedMap}
-              revealedSet={revealedSet}
-              busySlNo={busySlNo}
-              isFiltered={Boolean(normalizedSearch)}
-              onToggleDecrypt={handleToggleDecrypt}
-              onCopy={handleCopy}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
-            />
-
-            {!loading && (
-              <Pagination
-                currentPage={safePage}
-                totalPages={totalPages}
-                totalItems={filteredNotes.length}
-                pageSize={RECORDS_PER_PAGE}
-                onPageChange={setCurrentPage}
+            {viewMode === "ai" && (
+              <AiAssistantView
+                onBack={() => setViewMode("notes")}
+                onUnauthorized={handleSessionExpire}
               />
             )}
+            <div className={viewMode === "ai" ? "hidden" : "space-y-6"}>
+              <NoteForm
+                existingNotes={notes}
+                editingNote={editingNote}
+                submitting={submitting}
+                serverError={formError}
+                onSubmit={handleSave}
+                onCancelEdit={() => {
+                  setEditingNote(null);
+                  setFormError("");
+                }}
+              />
+
+              {tableError && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-4 py-2.5 text-sm text-rose-200"
+                >
+                  {tableError}
+                </div>
+              )}
+
+              <SearchBar onSearch={handleSearch} />
+
+              <NotesTable
+                notes={paginatedNotes}
+                loading={loading}
+                decryptedMap={decryptedMap}
+                revealedSet={revealedSet}
+                busySlNo={busySlNo}
+                isFiltered={Boolean(normalizedSearch)}
+                onToggleDecrypt={handleToggleDecrypt}
+                onCopy={handleCopy}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+              />
+
+              {!loading && (
+                <Pagination
+                  currentPage={safePage}
+                  totalPages={totalPages}
+                  totalItems={filteredNotes.length}
+                  pageSize={RECORDS_PER_PAGE}
+                  onPageChange={setCurrentPage}
+                />
+              )}
+            </div>
 
             <ConfirmModal
               open={Boolean(pendingAction)}

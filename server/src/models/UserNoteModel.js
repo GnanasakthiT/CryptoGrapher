@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 export const TAG_MAX_LENGTH = 80;
 export const NOTES_MAX_LENGTH = 500;
 export const USER_ID_MAX_LENGTH = 80;
+export const DEFAULT_LMDT = new Date("2026-12-16T00:00:00.000Z");
 
 const userNoteSchema = new mongoose.Schema(
   {
@@ -53,6 +54,11 @@ const userNoteSchema = new mongoose.Schema(
           (typeof value === "string" && value.length <= NOTES_MAX_LENGTH),
         message: `Notes must be null or a string up to ${NOTES_MAX_LENGTH} characters.`,
       },
+    },
+    LMDT: {
+      type: Date,
+      required: [true, "LMDT timestamp is required."],
+      default: () => new Date(DEFAULT_LMDT.getTime()),
     },
   },
   {

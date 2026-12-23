@@ -35,6 +35,10 @@ const credentialsValidator = {
         bsonType: "string",
         enum: ["light", "dark", "mixed"],
         description: "User UI theme preference (default: light)"
+      },
+      metadata: {
+        bsonType: ["object", "null"],
+        description: "Offline AI analyzed metadata for this user's USER_NOTES records"
       }
     }
   }
@@ -46,6 +50,10 @@ if (existingCollections.includes("Credentials")) {
   targetDb.Credentials.updateMany(
     { Theme: { $exists: false } },
     { $set: { Theme: "light" } }
+  );
+  targetDb.Credentials.updateMany(
+    { metadata: { $exists: false } },
+    { $set: { metadata: null } }
   );
 }
 

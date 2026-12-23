@@ -8,10 +8,12 @@
 const DB_NAME = "cryptographer";
 const targetDb = db.getSiblingDB(DB_NAME);
 
+const DEFAULT_LMDT = new Date("2026-12-16T00:00:00.000Z");
+
 const userNotesValidator = {
   $jsonSchema: {
     bsonType: "object",
-    required: ["SlNo", "UserID", "Tag"],
+    required: ["SlNo", "UserID", "Tag", "LMDT"],
     properties: {
       SlNo: {
         bsonType: ["int", "long"],
@@ -36,12 +38,23 @@ const userNotesValidator = {
         bsonType: ["string", "null"],
         maxLength: 500,
         description: "Optional encrypted notes string up to 500 characters (NULLABLE)"
+      },
+      LMDT: {
+        bsonType: "date",
+        description: "Last modified date time timestamp (default: 2026-12-16 00:00:00)"
       }
     }
   }
 };
 
 const existingCollections = targetDb.getCollectionNames();
+
+if (existingCollections.includes("USER_NOTES")) {
+  targetDb.USER_NOTES.updateMany(
+    { LMDT: { $exists: false }, UserID: { $exists: true } },
+    { $set: { LMDT: DEFAULT_LMDT } }
+  );
+}
 
 if (!existingCollections.includes("COUNTERS")) {
   targetDb.createCollection("COUNTERS");

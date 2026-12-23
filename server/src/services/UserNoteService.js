@@ -8,8 +8,14 @@ const SEQUENCE_NAME = "USER_NOTES_SlNo";
  * Encapsulates CRUD and decryption operations against USER_NOTES in MongoDB.
  */
 export class UserNoteService {
-  constructor(cryptoService) {
+  constructor(cryptoService, offlineAiService = null) {
     this.cryptoService = cryptoService;
+    this.offlineAiService = offlineAiService;
+  }
+
+  async syncAiMetadata(userId) {
+    if (!this.offlineAiService) return;
+    await this.offlineAiService.rebuildUserMetadata(userId);
   }
 
   /**
@@ -18,7 +24,7 @@ export class UserNoteService {
   async listNotes(userId) {
     return UserNoteModel.find(
       { UserID: userId },
-      { _id: 0, SlNo: 1, Tag: 1, Notes: 1 }
+      { _id: 0, SlNo: 1, Tag: 1, Notes: 1, LMDT: 1 }
     )
       .collation({ locale: "en", strength: 2 })
       .sort({ Tag: 1 })
@@ -43,18 +49,23 @@ export class UserNoteService {
 
     const encryptedNotes = this.cryptoService.encrypt(Notes);
     const nextSlNo = await CounterModel.getNextSequence(SEQUENCE_NAME);
+    const now = new Date();
 
     const created = await UserNoteModel.create({
       SlNo: nextSlNo,
       UserID: userId,
       Tag: normalizedTag,
       Notes: encryptedNotes,
+      LMDT: now,
     });
+
+    await this.syncAiMetadata(userId);
 
     return {
       SlNo: created.SlNo,
       Tag: created.Tag,
       Notes: created.Notes,
+      LMDT: created.LMDT,
     };
   }
 
@@ -81,12 +92,16 @@ export class UserNoteService {
 
     existing.Tag = normalizedTag;
     existing.Notes = this.cryptoService.encrypt(Notes);
+    existing.LMDT = new Date();
     await existing.save();
+
+    await this.syncAiMetadata(userId);
 
     return {
       SlNo: existing.SlNo,
       Tag: existing.Tag,
       Notes: existing.Notes,
+      LMDT: existing.LMDT,
     };
   }
 
@@ -101,6 +116,8 @@ export class UserNoteService {
     if (!deleted) {
       throw new AppError(404, `Note with SlNo ${slNo} was not found.`);
     }
+
+    await this.syncAiMetadata(userId);
 
     return {
       SlNo: deleted.SlNo,

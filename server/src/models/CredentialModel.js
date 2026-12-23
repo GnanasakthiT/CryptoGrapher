@@ -43,6 +43,10 @@ const credentialSchema = new mongoose.Schema(
       },
       default: DEFAULT_THEME,
     },
+    metadata: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
   },
   {
     collection: "Credentials",
